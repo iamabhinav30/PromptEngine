@@ -1,0 +1,86 @@
+// shared/types.ts
+// Single source of truth for all TypeScript interfaces.
+// Both frontend and backend import from here.
+
+export type Domain =
+  | 'frontend'
+  | 'backend'
+  | 'devops'
+  | 'testing'
+  | 'database'
+  | 'system_design';
+
+export type DimensionName =
+  | 'clarity'
+  | 'completeness'
+  | 'context'
+  | 'constraints'
+  | 'output_definition'
+  | 'production_readiness';
+
+export interface DimensionScore {
+  name: DimensionName;
+  score: number;            // 0.0 - 1.0
+  failureReason?: string;   // max 100 chars, null if score >= 0.8
+}
+
+export interface Iteration {
+  iterationNumber: number;  // 0 = original, 1+ = rewrites
+  score: number;            // 0.0 - 1.0
+  dimensions: DimensionScore[];
+  rewrittenPrompt: string;  // empty string on iterationNumber 0
+}
+
+export interface EvaluationResult {
+  evaluationId: string;
+  originalPrompt: string;
+  finalPrompt: string;
+  domain: Domain;
+  originalScore: number;    // Score from iteration 0
+  finalScore: number;       // Best score achieved
+  improvementPct: number;   // ((final - original) / original) * 100
+  iterationCount: number;   // 0 if original score >= 0.8
+  iterations: Iteration[];
+  diff: {
+    added: string[];        // Tokens/phrases added by Rewriter
+    removed: string[];      // Tokens/phrases removed by Rewriter
+  };
+  createdAt: string;        // ISO timestamp
+}
+
+export interface EvaluationRequest {
+  prompt: string;
+  domain: Domain;
+}
+
+export interface AnalyticsResult {
+  avgScore: number;
+  scoreByDomain: Array<{ domain: Domain; avgScore: number; count: number }>;
+  topFailures: Array<{ failure: string; count: number }>;
+  trendByDay: Array<{ date: string; avgScore: number; count: number }>;
+  governanceLeaderboard: Array<{
+    rank: number;
+    teamOrUser: string;
+    totalPrompts: number;
+    avgScore: number;
+    avgImprovement: number;
+  }>;
+}
+
+export interface AgentProgressEvent {
+  agent: 'intake' | 'evaluate' | 'rewrite' | 'validate' | 'report';
+  status: 'running' | 'complete';
+  score?: number;
+  iteration?: number;
+  improvementPct?: number;
+}
+
+export interface ApiError {
+  error:
+    | 'INVALID_DOMAIN'
+    | 'PROMPT_TOO_SHORT'
+    | 'PROMPT_TOO_LONG'
+    | 'AGENT_FAILURE'
+    | 'NOT_FOUND';
+  detail?: string;
+}
